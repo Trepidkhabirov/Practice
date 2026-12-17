@@ -1,3 +1,4 @@
+using api.Model;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -6,6 +7,13 @@ using Microsoft.AspNetCore.Mvc;
 [Route("api")]
 public class EventLogController : ControllerBase
 {
+    private readonly EquipmentDispatchContext context;
+
+    public EventLogController(EquipmentDispatchContext context)
+    {
+        this.context = context;
+    }
+
     [HttpGet("event/list")]
     public IActionResult eventList(DateTime? dateFrom, DateTime? dateTo, int? equipmentId,
                                    string? eventType, int? userId, int limit = 200)
@@ -19,7 +27,7 @@ public class EventLogController : ControllerBase
             limit = 500;
         }
 
-        var query = db.dispatchContext.EventLogs.AsQueryable();
+        var query = context.EventLogs.AsQueryable();
 
         if (dateFrom != null)
         {

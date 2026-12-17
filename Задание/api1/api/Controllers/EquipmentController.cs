@@ -8,10 +8,17 @@ using System.Security.Claims;
 [Route("api")]
 public class EquipmentController : ControllerBase
 {
+    private readonly EquipmentDispatchContext context;
+
+    public EquipmentController(EquipmentDispatchContext context)
+    {
+        this.context = context;
+    }
+
     [HttpGet("states/list")]
     public IActionResult states()
     {
-        var list = db.dispatchContext.States
+        var list = context.States
             .Select(s => new { s.Id, s.Name })
             .ToList();
         return Ok(list);
@@ -20,7 +27,7 @@ public class EquipmentController : ControllerBase
     [HttpGet("equipment/list")]
     public IActionResult equipmentList(int? stateId, string? search, string? location)
     {
-        var query = db.dispatchContext.Equipment.AsQueryable();
+        var query = context.Equipment.AsQueryable();
 
         if (stateId != null)
         {
@@ -53,7 +60,7 @@ public class EquipmentController : ControllerBase
     [HttpGet("equipment/get")]
     public IActionResult equipmentById(int id)
     {
-        var item = db.dispatchContext.Equipment
+        var item = context.Equipment
             .Where(e => e.Id == id)
             .Select(e => new
             {
@@ -99,13 +106,13 @@ public class EquipmentController : ControllerBase
             return BadRequest(new { message = "Укажите оборудование и новое состояние" });
         }
 
-        var item = db.dispatchContext.Equipment.FirstOrDefault(e => e.Id == dto.Id);
+        var item = context.Equipment.FirstOrDefault(e => e.Id == dto.Id);
         if (item == null)
         {
             return NotFound(new { message = "Оборудование не найдено" });
         }
 
-        var newState = db.dispatchContext.States.FirstOrDefault(s => s.Id == dto.StateId);
+        var newState = context.States.FirstOrDefault(s => s.Id == dto.StateId);
         if (newState == null)
         {
             return BadRequest(new { message = "Такого состояния нет" });
@@ -121,7 +128,7 @@ public class EquipmentController : ControllerBase
             return BadRequest(new { message = "Состояние «Авария» ставится через регистрацию аварии" });
         }
 
-        var openAccident = db.dispatchContext.Accidents
+        var openAccident = context.Accidents
             .FirstOrDefault(a => a.EquipmentId == dto.Id && a.Status != "Устранена");
         if (openAccident != null)
         {
@@ -132,7 +139,7 @@ public class EquipmentController : ControllerBase
         int oldStateId = item.CurrentStateId;
 
         item.CurrentStateId = newState.Id;
-        db.dispatchContext.EventLogs.Add(new EventLog
+        context.EventLogs.Add(new EventLog
         {
             EquipmentId = item.Id,
             EventType = "Смена состояния",
@@ -142,7 +149,7 @@ public class EquipmentController : ControllerBase
             CreatedAt = DateTime.Now,
             UserId = userId
         });
-        db.dispatchContext.SaveChanges();
+        context.SaveChanges();
         return Ok(new { message = "Состояние изменено", state = newState.Name });
     }
 }

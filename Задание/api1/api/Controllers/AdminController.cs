@@ -8,10 +8,17 @@ using System.Security.Claims;
 [Route("api")]
 public class AdminController : ControllerBase
 {
+    private readonly EquipmentDispatchContext context;
+
+    public AdminController(EquipmentDispatchContext context)
+    {
+        this.context = context;
+    }
+
     [HttpGet("role/list")]
     public IActionResult roles()
     {
-        var list = db.dispatchContext.Roles
+        var list = context.Roles
             .Select(r => new { r.Id, r.Name })
             .ToList();
         return Ok(list);
@@ -20,7 +27,7 @@ public class AdminController : ControllerBase
     [HttpGet("user/list")]
     public IActionResult userList()
     {
-        var list = db.dispatchContext.Users
+        var list = context.Users
             .OrderBy(u => u.Id)
             .Select(u => new { u.Id, u.Login, u.FullName, u.RoleId, role = u.Role.Name })
             .ToList();
@@ -35,7 +42,7 @@ public class AdminController : ControllerBase
             return BadRequest(new { message = "Нет данных для изменения" });
         }
 
-        var user = db.dispatchContext.Users.FirstOrDefault(u => u.Id == dto.Id);
+        var user = context.Users.FirstOrDefault(u => u.Id == dto.Id);
         if (user == null)
         {
             return NotFound(new { message = "Пользователь не найден" });
@@ -49,7 +56,7 @@ public class AdminController : ControllerBase
             {
                 return BadRequest(new { message = "Нельзя менять роль самому себе" });
             }
-            var role = db.dispatchContext.Roles.FirstOrDefault(r => r.Id == dto.RoleId);
+            var role = context.Roles.FirstOrDefault(r => r.Id == dto.RoleId);
             if (role == null)
             {
                 return BadRequest(new { message = "Такой роли нет" });
@@ -71,7 +78,7 @@ public class AdminController : ControllerBase
             user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
         }
 
-        db.dispatchContext.SaveChanges();
+        context.SaveChanges();
         return Ok(new { message = "Пользователь обновлён" });
     }
 
@@ -84,21 +91,21 @@ public class AdminController : ControllerBase
             return BadRequest(new { message = "Нельзя удалить самого себя" });
         }
 
-        var user = db.dispatchContext.Users.FirstOrDefault(u => u.Id == id);
+        var user = context.Users.FirstOrDefault(u => u.Id == id);
         if (user == null)
         {
             return NotFound(new { message = "Пользователь не найден" });
         }
 
-        var log = db.dispatchContext.EventLogs.FirstOrDefault(l => l.UserId == id);
-        var accident = db.dispatchContext.Accidents.FirstOrDefault(a => a.RegisteredBy == id);
+        var log = context.EventLogs.FirstOrDefault(l => l.UserId == id);
+        var accident = context.Accidents.FirstOrDefault(a => a.RegisteredBy == id);
         if (log != null || accident != null)
         {
             return BadRequest(new { message = "У пользователя есть записи в журнале или авариях, удалить нельзя" });
         }
 
-        db.dispatchContext.Users.Remove(user);
-        db.dispatchContext.SaveChanges();
+        context.Users.Remove(user);
+        context.SaveChanges();
         return Ok(new { message = "Пользователь удалён" });
     }
 
@@ -117,13 +124,13 @@ public class AdminController : ControllerBase
             return BadRequest(new { message = "Слишком длинное значение (код до 30, название и место до 150 символов)" });
         }
 
-        var same = db.dispatchContext.Equipment.FirstOrDefault(e => e.Code == dto.Code);
+        var same = context.Equipment.FirstOrDefault(e => e.Code == dto.Code);
         if (same != null)
         {
             return BadRequest(new { message = "Оборудование с таким кодом уже есть" });
         }
 
-        var workState = db.dispatchContext.States.FirstOrDefault(s => s.Name == "Работает");
+        var workState = context.States.FirstOrDefault(s => s.Name == "Работает");
         if (workState == null)
         {
             return BadRequest(new { message = "В справочнике состояний нет «Работает»" });
@@ -136,8 +143,8 @@ public class AdminController : ControllerBase
             Location = dto.Location,
             CurrentStateId = workState.Id
         };
-        db.dispatchContext.Equipment.Add(item);
-        db.dispatchContext.SaveChanges();
+        context.Equipment.Add(item);
+        context.SaveChanges();
         return Ok(new { message = "Оборудование добавлено", id = item.Id });
     }
 
@@ -156,13 +163,13 @@ public class AdminController : ControllerBase
             return BadRequest(new { message = "Слишком длинное значение (код до 30, название и место до 150 символов)" });
         }
 
-        var item = db.dispatchContext.Equipment.FirstOrDefault(e => e.Id == dto.Id);
+        var item = context.Equipment.FirstOrDefault(e => e.Id == dto.Id);
         if (item == null)
         {
             return NotFound(new { message = "Оборудование не найдено" });
         }
 
-        var same = db.dispatchContext.Equipment.FirstOrDefault(e => e.Code == dto.Code && e.Id != dto.Id);
+        var same = context.Equipment.FirstOrDefault(e => e.Code == dto.Code && e.Id != dto.Id);
         if (same != null)
         {
             return BadRequest(new { message = "Оборудование с таким кодом уже есть" });
@@ -171,28 +178,28 @@ public class AdminController : ControllerBase
         item.Code = dto.Code;
         item.Name = dto.Name;
         item.Location = dto.Location;
-        db.dispatchContext.SaveChanges();
+        context.SaveChanges();
         return Ok(new { message = "Оборудование обновлено" });
     }
 
     [HttpPost("equipment/delete")]
     public IActionResult equipmentDelete(int id)
     {
-        var item = db.dispatchContext.Equipment.FirstOrDefault(e => e.Id == id);
+        var item = context.Equipment.FirstOrDefault(e => e.Id == id);
         if (item == null)
         {
             return NotFound(new { message = "Оборудование не найдено" });
         }
 
-        var accident = db.dispatchContext.Accidents.FirstOrDefault(a => a.EquipmentId == id);
-        var log = db.dispatchContext.EventLogs.FirstOrDefault(l => l.EquipmentId == id);
+        var accident = context.Accidents.FirstOrDefault(a => a.EquipmentId == id);
+        var log = context.EventLogs.FirstOrDefault(l => l.EquipmentId == id);
         if (accident != null || log != null)
         {
             return BadRequest(new { message = "У оборудования есть аварии или записи в журнале, удалить нельзя" });
         }
 
-        db.dispatchContext.Equipment.Remove(item);
-        db.dispatchContext.SaveChanges();
+        context.Equipment.Remove(item);
+        context.SaveChanges();
         return Ok(new { message = "Оборудование удалено" });
     }
 }

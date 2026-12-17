@@ -1,3 +1,4 @@
+using api.Model;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -6,24 +7,31 @@ using Microsoft.AspNetCore.Mvc;
 [Route("api")]
 public class StatsController : ControllerBase
 {
+    private readonly EquipmentDispatchContext context;
+
+    public StatsController(EquipmentDispatchContext context)
+    {
+        this.context = context;
+    }
+
     [HttpGet("stats/get")]
     public IActionResult stats()
     {
-        var byState = db.dispatchContext.States
+        var byState = context.States
             .OrderBy(s => s.Id)
             .Select(s => new { stateId = s.Id, state = s.Name, count = s.Equipment.Count() })
             .ToList();
 
-        int total = db.dispatchContext.Equipment.Count();
-        int openTotal = db.dispatchContext.Accidents.Count(a => a.Status != "Устранена");
+        int total = context.Equipment.Count();
+        int openTotal = context.Accidents.Count(a => a.Status != "Устранена");
 
-        var openBySeverity = db.dispatchContext.Accidents
+        var openBySeverity = context.Accidents
             .Where(a => a.Status != "Устранена")
             .GroupBy(a => a.Severity)
             .Select(g => new { severity = g.Key, count = g.Count() })
             .ToList();
 
-        var lastEvents = db.dispatchContext.EventLogs
+        var lastEvents = context.EventLogs
             .OrderByDescending(l => l.CreatedAt)
             .Take(5)
             .Select(l => new

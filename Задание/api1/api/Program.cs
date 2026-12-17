@@ -36,7 +36,7 @@ builder.Services
         };
     });
 builder.Services.AddAuthorization();
-
+builder.Services.AddDbContext<EquipmentDispatchContext>();
 var app = builder.Build();
 
 // Scalar: открывается на /scalar
@@ -67,6 +67,7 @@ app.Run();
 public static class db
 {
     public static EquipmentDispatchContext dispatchContext = new EquipmentDispatchContext();
+    public static EquipmentDispatchContext ctx => new EquipmentDispatchContext();
 }
 
 public static class Jwt

@@ -8,10 +8,17 @@ using System.Security.Claims;
 [Route("api")]
 public class AccidentController : ControllerBase
 {
+    private readonly EquipmentDispatchContext context;
+
+    public AccidentController(EquipmentDispatchContext context)
+    {
+        this.context = context;
+    }
+
     [HttpGet("accident/list")]
     public IActionResult accidentList(string? status, int? equipmentId, string? severity)
     {
-        var query = db.dispatchContext.Accidents.AsQueryable();
+        var query = context.Accidents.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status))
         {
@@ -59,20 +66,20 @@ public class AccidentController : ControllerBase
             return BadRequest(new { message = "Критичность: Низкая, Средняя, Высокая или Критическая" });
         }
 
-        var item = db.dispatchContext.Equipment.FirstOrDefault(e => e.Id == dto.EquipmentId);
+        var item = context.Equipment.FirstOrDefault(e => e.Id == dto.EquipmentId);
         if (item == null)
         {
             return NotFound(new { message = "Оборудование не найдено" });
         }
 
-        var open = db.dispatchContext.Accidents
+        var open = context.Accidents
             .FirstOrDefault(a => a.EquipmentId == dto.EquipmentId && a.Status != "Устранена");
         if (open != null)
         {
             return BadRequest(new { message = "На этом оборудовании уже есть неустранённая авария" });
         }
 
-        var accidentState = db.dispatchContext.States.FirstOrDefault(s => s.Name == "Авария");
+        var accidentState = context.States.FirstOrDefault(s => s.Name == "Авария");
         if (accidentState == null)
         {
             return BadRequest(new { message = "В справочнике состояний нет «Авария»" });
@@ -90,10 +97,10 @@ public class AccidentController : ControllerBase
             RegisteredAt = DateTime.Now,
             RegisteredBy = userId
         };
-        db.dispatchContext.Accidents.Add(accident);
+        context.Accidents.Add(accident);
 
         item.CurrentStateId = accidentState.Id;
-        db.dispatchContext.EventLogs.Add(new EventLog
+        context.EventLogs.Add(new EventLog
         {
             EquipmentId = item.Id,
             EventType = "Авария зарегистрирована",
@@ -103,7 +110,7 @@ public class AccidentController : ControllerBase
             CreatedAt = DateTime.Now,
             UserId = userId
         });
-        db.dispatchContext.SaveChanges();
+        context.SaveChanges();
         return Ok(new { message = "Авария зарегистрирована", id = accident.Id });
     }
 
@@ -115,7 +122,7 @@ public class AccidentController : ControllerBase
             return BadRequest(new { message = "Статус может быть «В работе» или «Устранена»" });
         }
 
-        var accident = db.dispatchContext.Accidents.FirstOrDefault(a => a.Id == dto.Id);
+        var accident = context.Accidents.FirstOrDefault(a => a.Id == dto.Id);
         if (accident == null)
         {
             return NotFound(new { message = "Авария не найдена" });
@@ -134,12 +141,12 @@ public class AccidentController : ControllerBase
         if (dto.Status == "В работе")
         {
             accident.Status = "В работе";
-            db.dispatchContext.SaveChanges();
+            context.SaveChanges();
             return Ok(new { message = "Авария взята в работу" });
         }
 
-        var item = db.dispatchContext.Equipment.FirstOrDefault(e => e.Id == accident.EquipmentId);
-        var workState = db.dispatchContext.States.FirstOrDefault(s => s.Name == "Работает");
+        var item = context.Equipment.FirstOrDefault(e => e.Id == accident.EquipmentId);
+        var workState = context.States.FirstOrDefault(s => s.Name == "Работает");
         if (item == null || workState == null)
         {
             return BadRequest(new { message = "Не найдено оборудование или состояние «Работает»" });
@@ -151,7 +158,7 @@ public class AccidentController : ControllerBase
         accident.Status = "Устранена";
         accident.ClosedAt = DateTime.Now;
         item.CurrentStateId = workState.Id;
-        db.dispatchContext.EventLogs.Add(new EventLog
+        context.EventLogs.Add(new EventLog
         {
             EquipmentId = item.Id,
             EventType = "Авария закрыта",
@@ -161,7 +168,7 @@ public class AccidentController : ControllerBase
             CreatedAt = DateTime.Now,
             UserId = userId
         });
-        db.dispatchContext.SaveChanges();
+        context.SaveChanges();
         return Ok(new { message = "Авария устранена, оборудование снова работает" });
     }
 }
