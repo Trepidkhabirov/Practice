@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import { getToken, getCurrentUser } from './api';
+import { getCurrentUser } from './api';
 import LoginView from './views/LoginView.vue';
 import DashboardView from './views/DashboardView.vue';
 import AccidentsView from './views/AccidentsView.vue';
@@ -18,13 +18,12 @@ const router = createRouter({
 });
 
 router.beforeEach((to) => {
-  const token = getToken();
   const user = getCurrentUser();
 
-  if (!to.meta.guest && !token) {
+  if (!to.meta.guest && !user) {
     return '/login';
   }
-  if (to.path === '/login' && token) {
+  if (to.path === '/login' && user) {
     return '/';
   }
   if (to.meta.adminOnly && user?.role !== 'Администратор') {

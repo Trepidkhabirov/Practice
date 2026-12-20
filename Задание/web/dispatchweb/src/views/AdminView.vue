@@ -6,11 +6,9 @@ const equipmentList = ref([]);
 const users = ref([]);
 const roles = ref([]);
 
-// Форма оборудования (добавление / редактирование)
 const eqForm = ref({ id: 0, code: '', name: '', location: '' });
 const isEditingEq = ref(false);
 
-// Создание пользователя
 const newUser = ref({ login: '', password: '', fullName: '', roleId: '' });
 
 const message = ref('');
@@ -19,11 +17,10 @@ const error = ref('');
 async function loadAdminData() {
   error.value = '';
   try {
-    const [eqData, userData, roleData] = await Promise.all([
-      apiRequest('/equipment/list'),
-      apiRequest('/user/list'),
-      apiRequest('/role/list'),
-    ]);
+    const eqData = await apiRequest('/equipment/list');
+    const userData = await apiRequest('/user/list');
+    const roleData = await apiRequest('/role/list');
+
     equipmentList.value = eqData;
     users.value = userData;
     roles.value = roleData;

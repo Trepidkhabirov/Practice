@@ -1,16 +1,16 @@
-const API_BASE = 'http://localhost:5294/api'; // поменяй порт на свой
-
-export function getToken() {
-  return localStorage.getItem('token') || '';
-}
+const API_BASE = 'http://localhost:5169/api';
 
 export function getCurrentUser() {
   const raw = localStorage.getItem('user');
-  return raw ? JSON.parse(raw) : null;
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
 }
 
-export function setAuth(token, user) {
-  localStorage.setItem('token', token);
+export function setAuth(user) {
   localStorage.setItem('user', JSON.stringify(user));
 }
 
@@ -24,11 +24,6 @@ export async function apiRequest(path, options = {}) {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
-
-  const token = getToken();
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
 
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,

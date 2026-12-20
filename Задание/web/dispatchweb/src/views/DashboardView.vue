@@ -10,7 +10,6 @@ const stateFilter = ref('');
 const locationFilter = ref('');
 const searchFilter = ref('');
 
-// Форма смены состояния для выбранной единицы
 const selectedId = ref('');
 const nextStateId = ref('');
 const stateComment = ref('');
@@ -26,21 +25,14 @@ async function loadAll() {
     if (locationFilter.value.trim()) params.set('location', locationFilter.value.trim());
     if (searchFilter.value.trim()) params.set('search', searchFilter.value.trim());
 
-    const [statsData, statesData, eqData] = await Promise.all([
-      apiRequest('/stats/get'),
-      apiRequest('/states/list'),
-      apiRequest(`/equipment/list?${params.toString()}`),
-    ]);
-
-    stats.value = statsData;
-    states.value = statesData;
-    equipmentList.value = eqData;
+    stats.value = await apiRequest('/stats/get');
+    states.value = await apiRequest('/states/list');
+    equipmentList.value = await apiRequest(`/equipment/list?${params.toString()}`);
   } catch (e) {
     error.value = e.message;
   }
 }
 
-// Состояния, доступные для ручной смены (без "Авария")
 function manualStates() {
   return states.value.filter((s) => s.name !== 'Авария');
 }
@@ -49,8 +41,9 @@ function openChangeForm(item) {
   message.value = '';
   error.value = '';
   selectedId.value = item.id;
-  const available = manualStates().find((s) => s.id !== item.stateId);
-  nextStateId.value = available ? available.id : '';
+  const list = manualStates();
+  const currentExists = list.some((s) => s.id === item.stateId);
+  nextStateId.value = currentExists ? item.stateId : (list[0]?.id ?? '');
   stateComment.value = '';
 }
 
@@ -84,7 +77,6 @@ onMounted(loadAll);
     <p v-if="message" class="ok">{{ message }}</p>
     <p v-if="error" class="err">{{ error }}</p>
 
-    <!-- Карточки статистики -->
     <div v-if="stats" class="stats-grid">
       <div class="stat-card">
         <span>Всего единиц</span>
@@ -100,7 +92,6 @@ onMounted(loadAll);
       </div>
     </div>
 
-    <!-- Фильтры -->
     <div class="filters">
       <input v-model="searchFilter" placeholder="Поиск по коду или названию" @keyup.enter="loadAll" />
       <input v-model="locationFilter" placeholder="Место установки" @keyup.enter="loadAll" />
@@ -111,7 +102,6 @@ onMounted(loadAll);
       <button @click="loadAll">Обновить</button>
     </div>
 
-    <!-- Форма управления состоянием -->
     <div v-if="selectedId" class="box">
       <h3>Управление состоянием (ID: {{ selectedId }})</h3>
       <div class="row">
@@ -126,7 +116,6 @@ onMounted(loadAll);
       </div>
     </div>
 
-    <!-- Таблица оборудования -->
     <table class="table">
       <thead>
         <tr>

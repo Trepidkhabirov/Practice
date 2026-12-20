@@ -20,7 +20,7 @@ async function handleLogin() {
         password: password.value,
       }),
     });
-    setAuth(data.token, data.user);
+    setAuth(data.user);
     router.push('/');
   } catch (e) {
     error.value = e.message;

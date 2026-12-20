@@ -9,12 +9,10 @@ const filterStatus = ref('');
 const filterSeverity = ref('');
 const filterEquipmentId = ref('');
 
-// Новая авария
 const newEquipmentId = ref('');
 const newSeverity = ref('Средняя');
 const newDescription = ref('');
 
-// Закрытие аварии с комментарием
 const closingId = ref(null);
 const closeComment = ref('');
 
@@ -31,10 +29,8 @@ async function loadData() {
     if (filterSeverity.value) params.set('severity', filterSeverity.value);
     if (filterEquipmentId.value) params.set('equipmentId', filterEquipmentId.value);
 
-    const [accData, eqData] = await Promise.all([
-      apiRequest(`/accident/list?${params.toString()}`),
-      apiRequest('/equipment/list'),
-    ]);
+    const accData = await apiRequest(`/accident/list?${params.toString()}`);
+    const eqData = await apiRequest('/equipment/list');
 
     accidents.value = accData;
     equipmentList.value = eqData;
@@ -116,7 +112,6 @@ onMounted(loadData);
     <p v-if="message" class="ok">{{ message }}</p>
     <p v-if="error" class="err">{{ error }}</p>
 
-    <!-- Регистрация аварии -->
     <form class="box" @submit.prevent="createAccident">
       <h3>Зарегистрировать аварию</h3>
       <div class="row">
@@ -135,7 +130,6 @@ onMounted(loadData);
       </div>
     </form>
 
-    <!-- Комментарий при устранении -->
     <div v-if="closingId" class="box">
       <h3>Устранение аварии #{{ closingId }}</h3>
       <div class="row">
@@ -145,7 +139,6 @@ onMounted(loadData);
       </div>
     </div>
 
-    <!-- Фильтры списка -->
     <div class="row">
       <select v-model="filterStatus" @change="loadData">
         <option value="">Все статусы</option>
@@ -167,7 +160,6 @@ onMounted(loadData);
       </select>
     </div>
 
-    <!-- Таблица аварий -->
     <table class="table">
       <thead>
         <tr>

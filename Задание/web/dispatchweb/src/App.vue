@@ -6,8 +6,22 @@ import { clearAuth, getCurrentUser } from './api';
 const route = useRoute();
 const router = useRouter();
 
-const user = computed(() => getCurrentUser());
-const isAdmin = computed(() => user.value?.role === 'Администратор');
+const user = computed(() => {
+  void route.fullPath; 
+  return getCurrentUser();
+});
+
+const roleLabel = computed(() => {
+  const r = (user.value?.role || '').trim().toLowerCase();
+  if (r === 'администратор' || r === 'admin') return 'Администратор';
+  if (r === 'диспетчер' || r === 'dispatcher') return 'Диспетчер';
+  return user.value?.role || 'Гость';
+});
+
+const isAdmin = computed(() => {
+  const r = (user.value?.role || '').trim().toLowerCase();
+  return r === 'администратор' || r === 'admin';
+});
 
 function logout() {
   clearAuth();

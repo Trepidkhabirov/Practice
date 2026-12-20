@@ -26,7 +26,6 @@ public class AuthController : ControllerBase
         return Ok(new
         {
             message = "Успешный вход!",
-            token = "",
             user = new
             {
                 user.Id,
